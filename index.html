@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>דוח בריאות סוללה NIO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clinical workshop inspection sheet, calm and exact
+   IDEA: the printed battery inspection card a technician signs and attaches to the job card
+   PICTURE: a large SOH reading beside a cell-voltage scale with the 2.79V manufacturer threshold marked
+   COLOUR and TYPE: white sheet, ink, teal for pass, amber for check, claret for fail; Heebo
+   LAYOUT: drop zone strip, result band (SOH + cell scale), check table, notes, copy */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121416);--ink:light-dark(#17191b,#e9ecef);--mute:light-dark(#5d646b,#9aa3ab);--line:light-dark(#d9dde1,#2c3136);--panel:light-dark(#f3f5f6,#1a1d20);--ok:#0d7680;--warn:#b26a00;--bad:#a3123d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Heebo,Arial,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px);max-width:1180px;margin:0 auto}
+h1{font-size:clamp(26px,4vw,38px);line-height:1.1;margin:0 0 6px;font-weight:800;text-wrap:balance}
+h2{font-size:20px;margin:28px 0 10px}
+.sub{color:var(--mute);font-size:14px;margin:0}
+.drop{display:flex;flex-wrap:wrap;gap:12px;align-items:center;border:2px dashed var(--line);border-radius:10px;padding:14px 16px;margin-top:16px;background:var(--panel)}
+.drop.on{border-color:var(--ok)}
+.drop label{font-weight:700;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;cursor:pointer;min-height:44px;display:inline-flex;align-items:center}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.drop span{font-size:14px;color:var(--mute)}
+.err{color:var(--bad);font-weight:700}
+.veh{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px 20px;margin-top:18px;font-size:14px}
+.veh b{display:block;font-size:16px;word-break:break-all}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:24px;margin-top:22px;align-items:stretch}
+.soh{border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;justify-content:center}
+.soh .big{font-size:clamp(52px,9vw,84px);font-weight:800;line-height:1}
+.soh .lab{color:var(--mute);font-size:14px}
+.verdict{display:inline-block;margin-top:10px;padding:4px 10px;border-radius:6px;font-weight:700;font-size:14px;color:#fff}
+.cells{border:1px solid var(--line);border-radius:12px;padding:18px}
+.fig{position:relative;height:170px;margin-top:6px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:9px 8px;text-align:start;vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:500}
+td.n{white-space:nowrap;direction:ltr;text-align:end}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:6px}
+.src{font-size:12px;color:var(--mute)}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.form label{font-size:14px;color:var(--mute);display:flex;flex-direction:column;gap:4px}
+input[type=text],textarea{font:16px Heebo,Arial,sans-serif;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+textarea{min-height:90px;width:100%}
+.chk{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:6px 18px;font-size:15px}
+.chk label{display:flex;gap:8px;align-items:flex-start;min-height:32px}
+.chk input{width:20px;height:20px;margin-top:3px}
+.btn{font:700 16px Heebo,Arial,sans-serif;background:var(--ok);color:#fff;border:0;border-radius:8px;padding:12px 20px;min-height:44px;cursor:pointer}
+.btn:focus-visible,label:focus-within{outline:3px solid var(--warn);outline-offset:2px}
+.note{font-size:13px;color:var(--mute);border-inline-start:3px solid var(--line);padding-inline-start:10px;margin-top:14px}
+.scroll{overflow-x:auto}
+select{font:16px Heebo,Arial,sans-serif;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.ctl{display:flex;flex-wrap:wrap;gap:12px 24px;margin-top:16px;font-size:14px;color:var(--mute)}.ctl label{display:flex;flex-direction:column;gap:4px}.ctl .ck{flex-direction:row;align-items:center;gap:8px;max-width:420px}.ck input{width:20px;height:20px}
+.sumline{font-size:17px;margin:16px 0 0;padding:12px 14px;background:var(--panel);border-radius:8px}
+.sd{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:12px}.sdcol{border:1px solid var(--line);border-radius:12px;padding:14px}.sdcol h3{font-size:16px;margin:0 0 10px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}.sdcol .form{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}.sdcol .form label:first-child{grid-column:1/-1}
+.fb{font-weight:700;font-size:14px;background:var(--panel);border:1px solid var(--line);padding:8px 12px;border-radius:8px;cursor:pointer;min-height:40px;display:inline-flex;align-items:center}.fb input{position:absolute;opacity:0;width:1px;height:1px}
+input[type=datetime-local]{font:16px Heebo,Arial,sans-serif;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+td.gp{min-width:150px}#tbl td:nth-child(2),#tbl4 td:nth-child(2),#tbl2 td:nth-child(2){white-space:nowrap}td .did{font-size:12px;color:var(--mute);margin-top:2px}.ltr{direction:ltr;unicode-bidi:isolate;display:inline-block}td.stc{white-space:nowrap}
+.std2 div+div{font-size:13px;color:var(--mute)}
+.decide{border:2px solid var(--ink);border-radius:12px;padding:14px 18px;margin-top:16px}.decide h3{margin:0 0 8px;font-size:17px}.decide ol{margin:0;padding-inline-start:22px}.decide li{margin:6px 0}.decide .tag{font-size:12px;color:var(--mute)}
+.gl{display:grid;grid-template-columns:minmax(110px,max-content) 1fr;gap:6px 16px;font-size:14px}.gl b{direction:ltr;text-align:start}
+.cust{border:2px solid var(--line);border-radius:12px;padding:18px 20px;margin-top:12px}.cust h3{font-size:17px;margin:18px 0 6px}.crow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}.chip{font-weight:700;font-size:14px;padding:3px 10px;border-radius:20px;color:#fff;white-space:nowrap}.cust ul{margin:4px 0;padding-inline-start:20px}.cust li{margin:4px 0}
+tr.r-flag td:first-child{border-inline-start:4px solid var(--warn)}tr.r-recheck td:first-child{border-inline-start:4px solid #6b7a8f}
+tr.r-warn td:first-child{border-inline-start:4px solid var(--warn)}tr.r-bad td:first-child{border-inline-start:4px solid var(--bad)}tr.r-ok td:first-child{border-inline-start:4px solid var(--ok)}
+@media print{body.pc .band>*:not(#cust){display:none!important}body:not(.pc) #cust,body:not(.pc) .custh{display:none!important}.cust{border:0;padding:0}.noprint{display:none!important}body{font-size:12px}.band{padding:8mm}h2{margin:12px 0 6px}.soh .big{font-size:48px}textarea,input[type=text]{border:1px solid #999}tr{break-inside:avoid}}
+@media(max-width:700px){.hero{grid-template-columns:1fr}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+<div class="band">
+<h1>דוח בריאות סוללת מתח גבוה – NIO</h1>
+<p class="sub">טוענים קובץ Data Stream של BD2 (xlsx), והדוח מתמלא אוטומטית מנתוני ה-BMS. הקובץ נקרא במכשיר שלך בלבד ולא נשלח לשום מקום.</p>
+<div class="drop noprint" id="drop">
+ <label>בחירת קבצי Data Stream<input type="file" id="file" accept=".xlsx" multiple></label>
+ <span id="fname">מוצגים נתוני דוגמה: EL6 HJNNADMG6RA089949, 01/12/2026. אפשר לבחור או לגרור כמה קבצים יחד: BMS, LBM ו-VCU של אותו רכב.</span>
+</div>
+<div class="veh" id="veh"></div>
+<div class="ctl"><label>סוג סוללה (מזוהה אוטומטית לפי Pack Identifier, DID 0167)<select id="pack"></select></label><label class="ck"><input type="checkbox" id="rest"> המדידה בוצעה אחרי מנוחה של 3 שעות, בלי עומס (תנאי היצרן למדידת מתח)</label></div>
+<p id="sum" class="sumline"></p>
+<div class="decide" id="decide"></div>
+<div class="hero">
+ <div class="soh"><div class="lab">SOH – State of Health, בריאות הסוללה (BMS, DID 0178)</div><div class="big" id="soh">–</div><div id="sohv"></div><div class="src">אחריות סוללה: לפחות 70% קיבולת, 96 חודשים או 160,000 ק"מ (כתב האחריות, nio.co.il)</div></div>
+ <div class="cells"><div class="lab" style="color:var(--mute);font-size:14px">מתח תאים: מינימום, ממוצע ומקסימום, מול תקן היצרן וסף הבטיחות</div><div class="fig"><svg id="cv"></svg></div><div id="cvt" class="src"></div></div>
+</div>
+<h2>בדיקות</h2>
+<div class="scroll"><table class="stack" id="tbl"><thead><tr><th>בדיקה</th><th>ערך</th><th>תקן יצרן</th><th>פער</th><th>סטטוס</th><th>מה עושים / מקור</th></tr></thead><tbody></tbody></table></div>
+<h2>מצבר 12V (LBM – Low Voltage Battery Module)</h2>
+<p class="sub">מצבר ה-12V ב-NIO הוא מצבר ליתיום עם בקר פנימי (LBM) ומפסק פנימי (MOS). מצבר 12V חלש או MOS פתוח יכולים למנוע טעינה של סוללת המתח הגבוה. הנתונים נקלטים מקובץ Data Stream של LBM, או מוזנים ידנית.</p>
+<div class="form" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+ <label>מתח המצבר (V)<input type="text" inputmode="decimal" id="lv"></label>
+ <label>SOC של המצבר (%)<input type="text" inputmode="decimal" id="lsoc"></label>
+ <label>SOH של המצבר (%)<input type="text" inputmode="decimal" id="lsoh"></label>
+ <label>טמפרטורת המצבר (°C)<input type="text" inputmode="decimal" id="ltmp"></label>
+ <label>MOS State<select id="lmos"><option value="">לא נבדק</option><option value="on">ON / סגור (תקין)</option><option value="off">OFF / Open (פתוח)</option></select></label>
+</div>
+<p class="src" id="lsrc"></p>
+<div class="scroll"><table class="stack" id="tbl4"><thead><tr><th>בדיקה</th><th>ערך</th><th>תקן יצרן</th><th>פער</th><th>סטטוס</th><th>מה עושים / מקור</th></tr></thead><tbody></tbody></table></div>
+<h2>VCU – יומני טעינה והתעוררות</h2>
+<p class="sub">מקובץ Data Stream של ה-VCU (Vehicle Control Unit, בקר הרכב): התנאים שחסמו את הטעינות האחרונות, סיבות עצירה של טעינת DC, ספי ההתעוררות לטעינת ה-12V ומצב המגענים. לנתונים האלה אין תקן ב-TIS. הם מראים מה קרה, ולא נבדקים מול סף.</p>
+<div class="scroll"><table class="stack" id="tbl5"><thead><tr><th>בדיקה</th><th>ערך</th><th>תקן יצרן</th><th>פער</th><th>סטטוס</th><th>מה עושים / מקור</th></tr></thead><tbody></tbody></table></div>
+<h2>נתוני רקע</h2>
+<div class="scroll"><table class="stack" id="tbl2"><thead><tr><th>נתון</th><th>ערך</th><th>הסבר</th></tr></thead><tbody></tbody></table></div>
+<h2>תלונת לקוח ובדיקת שימוש</h2>
+<div class="form">
+ <label>מספר כרטיס עבודה<input type="text" id="job"></label>
+ <label>קילומטראז' בפועל (מלוח המחוונים)<input type="text" id="km"></label>
+ <label>טכנאי<input type="text" id="tech"></label>
+</div>
+<label style="display:block;margin-top:12px;font-size:14px;color:var(--mute)">תלונת הלקוח<textarea id="cmp" placeholder="לדוגמה: ירידה של כ-2% בטעינה בלילה בחניה"></textarea></label>
+<p style="font-size:14px;color:var(--mute);margin:14px 0 6px">גורמי שימוש שנבדקו (סמן מה שפעיל אצל הלקוח):</p><p class="src" style="margin:0 0 8px">איך בודקים: לשאול את הלקוח, ולבדוק במסך המרכזי אילו מצבים מופעלים ומתי היה עדכון תוכנה אחרון. נתוני ה-BMS לא מראים מה צרך את החשמל בחניה, ולכן הסעיף הזה מתועד ולא נמדד.</p>
+<div class="chk" id="chk"></div>
+<h2>בדיקת פריקה עצמית (תלונה על ירידת טעינה בחניה)</h2>
+<p class="sub">שתי קריאות Data Stream של ה-BMS: בתחילת החניה ובסופה. התנאי של היצרן: חניה של 24 שעות לפחות, בלי טעינה ובלי נסיעה. זה התנאי שבו ה-BMS עצמו בודק פריקה עצמית של תא (DTC P1721).</p>
+<div class="sd">
+ <div class="sdcol"><h3>קריאה 1 – תחילת החניה<label class="fb noprint">טעינת Data Stream<input type="file" id="sf0" accept=".xlsx"></label></h3><div class="form">
+  <label>תאריך ושעה<input type="datetime-local" id="s0t"></label><label>SOC (%) – DID 010F<input type="text" inputmode="decimal" id="s0soc"></label>
+  <label>תא נמוך (V) – DID 0101<input type="text" inputmode="decimal" id="s0mn"></label><label>תא גבוה (V) – DID 0102<input type="text" inputmode="decimal" id="s0mx"></label>
+  <label>טמפ' תא חם (°C) – DID 0107<input type="text" inputmode="decimal" id="s0tmp"></label><label>מתח 12V – DID 0508<input type="text" inputmode="decimal" id="s0v12"></label><label>Ah שנפרקו – DID 012A<input type="text" inputmode="decimal" id="s0ah"></label></div><p class="src" id="sn0"></p></div>
+ <div class="sdcol"><h3>קריאה 2 – סוף החניה<label class="fb noprint">טעינת Data Stream<input type="file" id="sf1" accept=".xlsx"></label></h3><div class="form">
+  <label>תאריך ושעה<input type="datetime-local" id="s1t"></label><label>SOC (%) – DID 010F<input type="text" inputmode="decimal" id="s1soc"></label>
+  <label>תא נמוך (V) – DID 0101<input type="text" inputmode="decimal" id="s1mn"></label><label>תא גבוה (V) – DID 0102<input type="text" inputmode="decimal" id="s1mx"></label>
+  <label>טמפ' תא חם (°C) – DID 0107<input type="text" inputmode="decimal" id="s1tmp"></label><label>מתח 12V – DID 0508<input type="text" inputmode="decimal" id="s1v12"></label><label>Ah שנפרקו – DID 012A<input type="text" inputmode="decimal" id="s1ah"></label></div><p class="src" id="sn1"></p></div>
+</div>
+<div class="ctl"><label class="ck"><input type="checkbox" id="snc"> בין שתי הקריאות לא הייתה טעינה ולא נסיעה</label><label>DTC P1721 ב-BMS (בקריאה 2)<select id="sp"><option value="">לא נבדק</option><option value="no">לא קיים</option><option value="yes">קיים</option></select></label></div>
+<p id="sdsum" class="sumline"></p>
+<div class="scroll"><table class="stack" id="tbl3"><thead><tr><th>בדיקה</th><th>ערך</th><th>תקן יצרן</th><th>פער</th><th>סטטוס</th><th>מה עושים / מקור</th></tr></thead><tbody></tbody></table></div>
+<p class="note">ה-BMS בודק כל תא בנפרד. BD2 מציג רק את התא הנמוך והגבוה, ולכן ההשוואה כאן עקיפה. ההכרעה לפי היצרן היא קיום DTC P1721. מתח תא משתנה גם עם הטמפרטורה, לכן כדאי ששתי הקריאות ייעשו בטמפרטורה דומה. אין ב-TIS תקן לירידת אחוז SOC בחניה.</p>
+<label style="display:block;margin-top:12px;font-size:14px;color:var(--mute)">מסקנה והמלצה (ממלא הטכנאי שביצע את הבדיקה)<textarea id="concl" placeholder="לדוגמה: מתחי התאים תקינים ומעל מתח הבטיחות. מצבר 12V נמדד 10.7V, מתחת לסף P1BC007. בוצעה טעינת 12V במטען ליתיום והרכב נטען ב-DC. אין צורך בהורדת סוללה. מומלץ מדידה חוזרת במנוחה של 3 שעות."></textarea></label>
+<p class="noprint" style="margin-top:16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center"><button class="btn" id="copy">העתקת הדוח כטקסט</button><button class="btn" id="prn" style="background:var(--ink);color:var(--bg)">הדפסה / שמירה כ-PDF</button><span id="copied" class="src"></span></p>
+<h2 class="custh">סיכום ללקוח</h2>
+<p class="sub noprint">גרסה קצרה בשפה פשוטה, להדפסה או לשמירה ולמסירה ללקוח: בלי ספים, קודי תקלה ומספרים טכניים. הנוסח הוא טיוטה לאישור המחלקה הטכנית.</p>
+<div id="cust" class="cust">
+ <h2 style="margin-top:0">סיכום בדיקת סוללת המתח הגבוה</h2>
+ <div id="cveh" class="src"></div>
+ <p>בוצעה בדיקה של סוללת המתח הגבוה ושל מצבר ה-12V לפי קריטריוני יצרן הרכב (NIO), על סמך נתוני מחשב הרכב.</p>
+ <div id="crows"></div>
+ <h3>ממצאים והסבר</h3>
+ <label class="noprint" style="display:block;font-size:14px;color:var(--mute);margin-bottom:10px">המלצה: בחירה מוסיפה נוסח מוכן לשדה שמתחת, ואפשר לערוך אותו<select id="crec"></select></label>
+ <label class="noprint" style="display:block;font-size:14px;color:var(--mute)">ממלא הטכנאי, בשפה פשוטה<textarea id="cnote" placeholder="לדוגמה: כל בדיקות הסוללה תקינות לפי קריטריוני היצרן. ירידה של 1% בטעינה בלילה נובעת מכך שהרכב מתעורר בחניה כדי לטעון את מצבר ה-12V, וזו פעולה רגילה של המערכת."></textarea></label>
+ <p id="cnotep" style="white-space:pre-wrap"></p>
+ <h3>שמירה על הסוללה (לפי ספר הנהג של NIO)</h3>
+ <ul><li>בחניה ארוכה: להשאיר את הסוללה מעל 50% טעינה, לבדוק את מצב הטעינה פעם בשבוע ולהשתמש ברכב לפחות פעם בחודש.</li><li>אם הטווח הגיע ל-0: לטעון את הרכב תוך 24 שעות. השארת הרכב כך יותר מ-72 שעות עלולה לגרום לסוללה נזק בלתי הפיך.</li></ul>
+ <p class="src" style="margin-top:14px">טכנאי: <span id="ctech">–</span> · תאריך: <span id="cdate"></span> · דוח טכני מלא שמור במוסך.</p>
+</div>
+<p class="noprint" style="margin-top:12px"><button class="btn" id="prnc" style="background:var(--ink);color:var(--bg)">הדפסה / שמירה של הסיכום ללקוח</button></p>
+<h2>מונחים</h2>
+<div class="gl">
+<b>TIS</b><span>Technical Information System – אתר המידע הטכני של NIO (global-tis.nio.com): ספרי שירות, דפי DTC, תקנים וחוזרים טכניים. כל תקן בדוח מפנה למסמך שם.</span>
+<b>DID</b><span>Data Identifier – מזהה נתון. מספר קבוע לכל פרמטר בבקר, כפי שהוא מופיע ב-Data Stream של BD2 (למשל 0101 = מתח התא הנמוך).</span>
+<b>BMS / BMU</b><span>Battery Management System – בקר ניהול סוללת המתח הגבוה. BMU הוא היחידה הראשית שלו.</span>
+<b>LBM</b><span>Low Voltage Battery Module – הבקר שבתוך מצבר ה-12V.</span>
+<b>MOS</b><span>MOSFET – מפסק אלקטרוני בתוך מצבר ה-12V. כשהוא פתוח, המצבר מנותק מהרכב מבפנים.</span>
+<b>SOC</b><span>State of Charge – מצב טעינה, באחוזים.</span>
+<b>SOH</b><span>State of Health – בריאות הסוללה: הקיבולת שנשארה ביחס לחדשה.</span>
+<b>Safe Voltage</b><span>מתח בטיחות. לפי היצרן, סוללה שהתא הנמוך שלה מתחת למתח הבטיחות נפסלת (Scrap) ולא נטענת.</span>
+<b>Over-discharge</b><span>פריקת יתר: תא שירד מתחת למתח הבטיחות. לפי היצרן אין דרך בטוחה להחזיר אותו לשימוש, ולכן הסוללה נפסלת ולא נטענת.</span>
+<b>מנוחה של 3 שעות</b><span>תנאי המדידה של היצרן: 3 שעות בלי טעינה, בלי נסיעה ובלי עומס, ב-25±5°C. בזמן טעינה ומיד אחריה המתח והטמפרטורה של התאים לא יציבים, ולכן מדידה כזו לא תקפה מול התקן.</span>
+</div>
+<p class="note">הדוח מציג קריאה של נתוני ה-BMS בזמן הבדיקה. אין ב-TIS נוהל בדיקת SOH ייעודי, ולפי כתב האחריות שיטת המדידה הקובעת היא של NIO. במקרה גבולי (SOH קרוב ל-70%) יש לפתוח פנייה ליצרן. שורות שמסומנות "המלצת עבודה" או "ניסיון מוסך" אינן הוראות יצרן.</p>
+</div>
+<script>
+{
+const SAMPLE={info:{"VIN":"HJNNADMG6RA089949","MODEL":"EL6","VERSION":"G1.1","REPORT TIME":"2026/12/01 18:31","BD2 VM SERIAL VERSION":"ES.VD.50.02 2607_01"},bms:{"0100":"3354","0101":"3.299","0102":"3.374","0103":"11","0104":"66","0106":"21.0","0107":"21.5","010B":"321.9","010F":"0.0","0110":"0.0","0111":"0.0","011B":"4","0121":"0","0126":"95.83","0127":"0.9583","0128":"1.0000","0129":"484","012A":"224","012B":"131","0130":"0","0131":"0","0135":"1","013A":"51","0165":"0B5PEHT0A1082JE9Y0000030","0167":"P0318281AJ27424V8788682JAA00030","010D":"50000","0178":"95.83","018C":"100.0","019A":"13589","019B":"7069","0507":"22","0508":"12.1"}};
+const USE=["מצב שמירה / מצלמות בחניה (Sentry)","חימום או קירור מראש מהאפליקציה","מיזוג או אוורור בחניה (Pet / Camping)","אפליקציה שמעירה את הרכב לעיתים קרובות","עדכוני תוכנה (FOTA) בזמן חניה","חניה בחום או בקור קיצוניים","טעינה רוב הזמן עד 100% או ירידה ל-0%"];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const n=parseFloat(v);return isFinite(n)?n:null};
+const C={ok:['var(--ok)','עומד בתקן'],warn:['var(--warn)','חורג מתקן יצרן'],bad:['var(--bad)','חריגה חמורה'],info:['#7a8691','מידע, אין תקן'],na:['var(--mute)','אין נתון'],recheck:['#6b7a8f','למדוד שוב במנוחה'],flag:['var(--warn)','ממצא ביומן'],logok:['var(--ok)','תקין ביומן']};
+const L=x=>`<span class="ltr">${esc(x)}</span>`;const nm=x=>esc(x).replace(/\(([A-Za-z][^()]*)\)/g,'<span class="ltr">($1)</span>');const $=id=>document.getElementById(id);
+let D=Object.assign({lbm:{},vcu:{}},SAMPLE),report='';
+document.getElementById('chk').innerHTML=USE.map((u,i)=>`<label><input type="checkbox" id="u${i}">${esc(u)}</label>`).join('');
+
+/* ---------- minimal xlsx (zip) reader ---------- */
+async function inflate(buf){const ds=new DecompressionStream('deflate-raw');const s=new Blob([buf]).stream().pipeThrough(ds);return new Uint8Array(await new Response(s).arrayBuffer())}
+async function unzip(ab){const v=new DataView(ab),u8=new Uint8Array(ab),td=new TextDecoder();let e=ab.byteLength-22;while(e>=0&&v.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw new Error('לא קובץ xlsx תקין');
+ const n=v.getUint16(e+10,true);let p=v.getUint32(e+16,true);const out={};
+ for(let i=0;i<n;i++){const m=v.getUint16(p+10,true),cs=v.getUint32(p+20,true),fl=v.getUint16(p+28,true),xl=v.getUint16(p+30,true),cl=v.getUint16(p+32,true),lo=v.getUint32(p+42,true);const name=td.decode(u8.subarray(p+46,p+46+fl));p+=46+fl+xl+cl;
+  if(!/^xl\/(worksheets\/sheet\d+\.xml|sharedStrings\.xml)$/.test(name))continue;
+  const ds=lo+30+v.getUint16(lo+26,true)+v.getUint16(lo+28,true);const raw=u8.subarray(ds,ds+cs);
+  out[name]=td.decode(m===8?await inflate(raw):raw)}
+ return out}
+function rows(xml,ss){const doc=new DOMParser().parseFromString(xml,'application/xml');const R=[];
+ for(const r of doc.getElementsByTagName('row')){const o={};for(const c of r.getElementsByTagName('c')){const col=(c.getAttribute('r')||'').replace(/\d+/g,'');const t=c.getAttribute('t');let val='';
+  if(t==='inlineStr'){val=[...c.getElementsByTagName('t')].map(x=>x.textContent).join('')}else{const vv=c.getElementsByTagName('v')[0];val=vv?vv.textContent:'';if(t==='s')val=ss[+val]??''}
+  o[col]=val.trim()}R.push(o)}return R}
+async function load(f){const ab=await f.arrayBuffer();const z=await unzip(ab);let ss=[];
+ if(z['xl/sharedStrings.xml']){const d=new DOMParser().parseFromString(z['xl/sharedStrings.xml'],'application/xml');ss=[...d.getElementsByTagName('si')].map(s=>[...s.getElementsByTagName('t')].map(t=>t.textContent).join(''))}
+ const info={},bms={},lbm={},vcu={},vrows=[];
+ for(const k of Object.keys(z).filter(k=>k.includes('worksheets'))){for(const r of rows(z[k],ss)){
+  if(r.A&&r.B&&!r.C&&/^(VIN|MODEL|VERSION|REPORT TIME|BD2 VM SERIAL VERSION)$/.test(r.A))info[r.A]=r.B;
+  if(!r.A||!r.C||!/^[0-9A-F]{4}$/i.test(r.C))continue;const m=r.A.split(/\s/)[0].toUpperCase(),did=r.C.toUpperCase(),val=r.D??'';
+  if(m==='BMS')bms[did]=val;else if(m==='LBM'){lbm[did]=val;if(r.B)lbm['n:'+r.B.trim().toLowerCase()]=val}else if(m==='VCU'){vrows.push({did,name:(r.B||'').trim(),val:String(val).trim(),unit:(r.F||'').trim()});vcu[did]=val;if(r.B)vcu['n:'+r.B.trim().toLowerCase()]=val}}}
+ if(!Object.keys(bms).length&&!Object.keys(lbm).length&&!Object.keys(vcu).length)throw new Error('לא נמצאו בקובץ נתוני BMS, LBM או VCU.');
+ return {info,bms,lbm,vcu,vrows}}
+function merge(list){const o={info:{},bms:{},lbm:{},vcu:{}};for(const d of list)for(const k of Object.keys(o))Object.assign(o[k],d[k]||{});o.vrows=[].concat(...list.map(d=>d.vrows||[]));return o}
+
+/* ---------- manufacturer criteria (TIS › Power Battery Pack › Battery Pack Temporary Storage Requirements) ---------- */
+const PACKS={
+ '70':{n:'70kWh',pn:['P0079340'],lo:3.4,hi:4.3,slo:2.5,shi:4.3,dv:80,tmax:55},
+ '84':{n:'84kWh',pn:['P0085553','P0201877'],lo:3.2,hi:4.2,slo:2.5,shi:4.2,dv:80,tmax:55},
+ '100':{n:'100kWh (CATL)',pn:['P0205908','P0212542','P0237537'],lo:3.4,hi:4.35,slo:2.5,shi:4.35,dv:60,tmax:55},
+ '75A':{n:'75kWh – תאי NCM (A)',pn:['P0223981'],lo:3.4,hi:4.4,slo:2.5,shi:4.4,dv:60,tmax:55},
+ '75L':{n:'75kWh – תאי LFP (B)',pn:[],lo:2.8,hi:3.7,slo:2.0,shi:3.7,dv:null,tmax:55},
+ '100B':{n:'100kWh B (CALB)',pn:['P0296681','P0318281'],lo:2.8,hi:4.35,slo:2.5,shi:4.5,dv:60,tmax:55},
+ '150':{n:'150kWh',pn:['P0310384'],lo:2.9,hi:4.25,slo:2.5,shi:4.25,dv:80,tmax:55},
+ '75B':{n:'75kWh B (75BkWh)',pn:['P0354243'],lo:2.5,hi:3.7,slo:2.0,shi:3.7,dv:60,tmax:60}};
+const SRC='TIS › Power Battery Pack › Battery Pack Temporary Storage Requirements';
+function detectPack(){const id=String(D.bms['0167']||'').toUpperCase();for(const [k,p] of Object.entries(PACKS))if(p.pn.some(x=>id.startsWith(x)))return k;return ''}
+let packSel='';
+/* status: ok=עומד בתקן, warn=חורג מתקן יצרן, bad=מתחת לסף בטיחות / חריגה חמורה, info=אין תקן יצרן, na=אין נתון */
+function evaluate(){const b=D.bms,g=k=>num(b[k]);const out=[];const P=PACKS[packSel]||null;const rest=$('rest').checked;
+ const add=o=>out.push(Object.assign({did:'',std:'–',gap:'–',act:'',src:''},o));
+ const V=v=>v.toFixed(3)+' V',mv=v=>Math.round(v*1000)+' mV';
+ const soh=g('0178')??g('0126');
+ add({name:'SOH – בריאות הסוללה',did:'0178',val:soh==null?'–':L(soh.toFixed(2)+'%'),std:'70% ומעלה (סף האחריות)',
+  gap:soh==null?'–':(soh>=70?`${L((soh-70).toFixed(1)+'%')} מעל הסף`:`${L((70-soh).toFixed(1)+'%')} מתחת לסף`),
+  st:soh==null?'na':soh>=70?'ok':'warn',act:soh!=null&&soh<70?'מתחת לסף האחריות: פנייה ליצרן (NIO קובעת את שיטת המדידה)':'',src:'כתב האחריות, nio.co.il: 96 חודשים / 160,000 ק"מ'});
+ const mn=g('0101'),mx=g('0102'),av=num(b['0100'])!=null?num(b['0100'])/1000:null;
+ if(!P){add({name:'מתח תאים מול תקן היצרן',val:mn==null?'–':L(V(mn)),st:'na',std:'בחר סוג סוללה',act:'לא זוהה סוג הסוללה לפי Pack Identifier. בחר אותו ידנית למעלה.'})}
+ else{
+  const std=`<div class="std2"><div>תקן: ${L(P.lo+'–'+P.hi+' V')}</div><div>מתח בטיחות: ${L(P.slo+'–'+P.shi+' V')}</div></div>`;
+  const chk=(name,did,v,loc)=>{if(v==null)return add({name,did,val:'–',st:'na'});
+   let st='ok',gap,act='';
+   if(v<P.slo){st='bad';gap=`${L(mv(P.slo-v))} מתחת למתח הבטיחות`;act='מתחת למתח הבטיחות: פריקת יתר (Over-discharge). לפי היצרן הסוללה נפסלת (Scrap). לא לטעון. לדווח למחלקה הטכנית, להעברה לוועדת הבטיחות של NIO.'+(rest?'':' לאמת במדידה חוזרת במנוחה.')}
+   else if(v<P.lo){gap=`${L(mv(P.lo-v))} מתחת לתקן ${L('('+P.lo+' V'+')')}`;if(rest){st='warn';act='מתחת לתקן: לטעון את הסוללה ולדווח למחלקה הטכנית.'}else{st='recheck';act='מתחת לתקן, אבל המדידה לא בוצעה במנוחה. למדוד שוב אחרי 3 שעות מנוחה.'}}
+   else if(v>P.shi){st='bad';gap=`${L(mv(v-P.shi))} מעל מתח הבטיחות`;act='מעל מתח הבטיחות: לדווח למחלקה הטכנית, להעברה לוועדת הבטיחות של NIO.'}
+   else if(v>P.hi){gap=`${L(mv(v-P.hi))} מעל התקן ${L('('+P.hi+' V'+')')}`;if(rest){st='warn';act='מעל התקן: לדווח למחלקה הטכנית.'}else{st='recheck';act='מעל התקן, אבל המדידה לא בוצעה במנוחה. למדוד שוב אחרי 3 שעות מנוחה.'}}
+   else gap=`${L(mv(v-P.lo))} מעל התקן התחתון ${L('('+P.lo+' V'+')')}<br>${L(mv(v-P.slo))} מעל מתח הבטיחות ${L('('+P.slo+' V'+')')}`;
+   add({name,did,val:L(V(v))+(loc&&b[loc]?`<div class="did">תא מספר ${esc(b[loc])}</div>`:''),std,gap,st,act,src:SRC})};
+  chk('מתח התא הנמוך ביותר','0101',mn,'0103');chk('מתח התא הגבוה ביותר','0102',mx,'0104');chk('מתח תא ממוצע','0100',av);
+  const dv=mn!=null&&mx!=null?Math.round((mx-mn)*1000):null;
+  if(P.dv==null)add({name:'פער מתח בין התאים (גבוה פחות נמוך)',did:'0102 − 0101',val:dv==null?'–':L(dv+' mV'),st:'info',std:'אין תקן לתאי LFP',gap:'אין תקן, אין פער',src:SRC});
+  else{const over=dv!=null&&dv>P.dv;add({name:'פער מתח בין התאים (גבוה פחות נמוך)',did:'0102 − 0101',val:dv==null?'–':L(dv+' mV'),std:`עד ${L(P.dv+' mV')}`,
+   gap:dv==null?'–':dv<=P.dv?`${L((P.dv-dv)+' mV')} מתחת לתקן`:`${L((dv-P.dv)+' mV')} מעל התקן`,st:dv==null?'na':!over?'ok':rest?'warn':'recheck',
+   act:!over?'':rest?'חורג מהתקן במדידה במנוחה. לפי מסמך היצרן חריגה מהתקן מדווחת לוועדת הבטיחות של NIO; אצלנו הדיווח עובר דרך המחלקה הטכנית.':'המדידה לא בוצעה במנוחה, והפער בין התאים גדל בזמן טעינה ונסיעה. למדוד שוב אחרי 3 שעות מנוחה. רק אם הפער נשאר מעל התקן, לדווח למחלקה הטכנית.',src:SRC})}
+  if(mn!=null&&/CALB|100kWh B/.test(P.n))add({name:'סף DTC P1664/P1732 (מתח תא נמוך) – CALB 100kWh',did:'0101',val:L(V(mn)),std:`מעל ${L('2.790 V')} (מעל 0°C)`,gap:mn>2.79?`${L(mv(mn-2.79))} מעל הסף`:`${L(mv(2.79-mn))} מתחת לסף`,st:mn>2.79?'ok':'warn',act:mn<=2.79?'ה-BMS קובע P1664/P1732 אם זה חוזר יותר מ-32 פעמים: לפעול לפי דף ה-DTC.':'',src:'TIS › Power Battery Pack › DTC P166416, P173216, P175E16 (CALB 100kWh)'});
+ }
+ const tn=g('0106'),tx=g('0107'),dt=tn!=null&&tx!=null?+(tx-tn).toFixed(1):null,tm=P?P.tmax:55;
+ add({name:'טמפרטורת התא החם ביותר',did:'0107',val:tx==null?'–':L(tx+' °C'),std:`מתחת ל-${L(tm+' °C')}`,gap:tx==null?'–':tx<tm?`${L((tm-tx).toFixed(1)+' °C')} מתחת לתקן`:`${L((tx-tm).toFixed(1)+' °C')} מעל התקן`,st:tx==null?'na':tx<tm?'ok':'warn',act:tx!=null&&tx>=tm?'לדווח למחלקה הטכנית':(tx!=null&&tx>35&&rest?'טמפרטורה גבוהה לסוללה במנוחה: לוודא שלא הייתה טעינה או נסיעה ב-3 השעות האחרונות.':''),src:SRC});
+ const dtOver=dt!=null&&dt>10;
+ add({name:'פער טמפרטורות בין התאים',did:'0107 − 0106',val:dt==null?'–':L(dt+' °C'),std:`עד ${L('10 °C')}`,gap:dt==null?'–':!dtOver?`${L((10-dt).toFixed(1)+' °C')} מתחת לתקן`:`${L((dt-10).toFixed(1)+' °C')} מעל התקן`,st:dt==null?'na':!dtOver?'ok':rest?'warn':'recheck',act:dtOver?(rest?'לדווח למחלקה הטכנית':'למדוד שוב במנוחה'):(dt!=null&&dt>=3?'בסוללה באחסון, פער של 3°C ומעלה מדווחים':''),src:SRC});
+ const bi=g('010D'),ip=g('019A'),inn=g('019B');
+ const bist=bi==null?'na':bi===52000?'bad':bi===60000?'info':bi<=40?'bad':bi<=200?'warn':bi>8000?'ok':'warn';
+ add({name:'בידוד הסוללה (Battery Isolation Resistor)',did:'010D',val:bi==null?'–':L(bi.toLocaleString('en-US')+' kΩ'),
+  std:`<div class="std2"><div>סוללה באחסון: מעל ${L('8,000 kΩ')}</div><div>ברכב, DTC של ה-BMS: אזהרה ${L('≤ 200 kΩ')}, חמור ${L('≤ 40 kΩ')}</div></div>`,
+  gap:bi==null||bi===60000||bi===52000?'–':bi>8000?`${L((bi-8000).toLocaleString('en-US')+' kΩ')} מעל תקן האחסון`:`${L((8000-bi).toLocaleString('en-US')+' kΩ')} מתחת לתקן האחסון`,st:bist,
+  act:bi===52000?'52,000 = תקלה במעגל מדידת הבידוד: לתקן':bi===60000?'60,000 = ערך התחלתי, לא נשפט':(bi!=null&&bi<=200?'בטווח קוד בידוד של ה-BMS (P16B6/P16B7): לפעול לפי דף ה-DTC':(bi!=null&&bi<=8000?'מתחת לתקן האחסון: לבדוק בידוד לפי TIS ולדווח':'')),
+  src:SRC+' · TIS › DTC P16B596/P16B61A/P16B71A (CALB 100kWh)'});
+ const iso=(name,did,v)=>add({name,did,val:v==null?'–':L(v.toLocaleString('en-US')),std:'אין ב-TIS סף נפרד לפרמטר הזה',gap:'אין תקן, אין פער',st:v==null?'na':'info',act:v===0?'ערך 0: לא ברור מ-TIS אם זו מדידה או שהמדידה לא רצה בזמן הקריאה. לקרוא שוב ולהשוות לצד השני.':'',src:'TIS › DTC P16B5–P16B7 / P1A75: פרמטר לבדיקה ב-BMS › Dataflow, "צריך להשתנות לפי מצב הרכב". היחידה לא מצוינת ב-BD2.'});
+ iso('בידוד הקוטב החיובי לשלדה (Positive Isolation Resistance)','019A',ip);iso('בידוד הקוטב השלילי לשלדה (Negative Isolation Resistance)','019B',inn);
+ const fl=g('011B');
+ add({name:'מצב תקלה של ה-BMS (BMS Fault Level)',did:'011B',val:fl==null?'–':L(String(fl)),std:'לא מוגדר ב-TIS מה אומר כל ערך',gap:'אין תקן, אין פער',st:fl==null?'na':'info',
+  act:fl?'ההכרעה לפי קודי ה-DTC של ה-BMS: אם יש קוד, לפעול לפי דף הקוד; אם אין קוד, אין ממצא. ניסיון מוסך: ב-EL6 עם קודי BMS הערך היה 4, וב-EL6 בלי קודים הערך היה 1.':'',src:'TIS › Power Battery Pack › דפי DTC של ה-BMS (רמות הקודים: prompt, Warning, Error, Serious Error)'});
+ const uv=g('0130'),ov=g('0131'),ig=g('0128'),rr=g('018C');
+ add({name:'מונה פעמים שתא ירד מתחת ל-2.3V',did:'0130',val:uv==null?'–':L(String(uv)),std:'אין תקן יצרן',gap:'אין תקן, אין פער',st:uv==null?'na':'info',act:uv>0?'הייתה פריקה עמוקה בעבר. לציין בפנייה ליצרן':'',src:'מונה BMS'});
+ add({name:'מונה פעמים שתא עלה מעל 4.3V',did:'0131',val:ov==null?'–':L(String(ov)),std:'אין תקן יצרן',gap:'אין תקן, אין פער',st:ov==null?'na':'info',act:ov>0?'הייתה טעינת יתר בעבר. לציין בפנייה ליצרן':'',src:'מונה BMS'});
+ add({name:'גידול אימפדנס (Impedance Growth)',did:'0128',val:ig==null?'–':L(ig.toFixed(4)),std:'אין תקן יצרן (1.0 = חדש)',gap:'אין תקן, אין פער',st:ig==null?'na':'info',src:'נתון BMS'});
+ add({name:'יחס עליית התנגדות תאים',did:'018C',val:rr==null?'–':L(rr+'%'),std:'אין תקן יצרן (100% = חדש)',gap:'אין תקן, אין פער',st:rr==null?'na':'info',src:'צעד 4 בדף P175E16: BMS › Dataflow › Cell Resistance'});
+ return {out,soh,mn,mx,P,fl,tx,rest,soc:g('010F')}}
+
+/* ---------- 12V battery (LBM) ---------- */
+function lbmFind(d,re){for(const [k,v] of Object.entries(d||{}))if(k.startsWith('n:')&&re.test(k.slice(2)))return v;return null}
+function fillLBM(){const l=D.lbm||{},vc=D.vcu||{},set=(id,v)=>{$(id).value=v==null||v===''?'':String(v).trim()};let src=[];
+ let v=lbmFind(l,/package voltage inside|pack(age)? voltage|battery voltage|total voltage/);if(v!=null)src.push('מתח: LBM');
+ if(v==null&&vc['06F3']){v=vc['06F3'];src.push('מתח: VCU, DID 06F3')}
+ if(v==null&&D.bms['0508']){v=D.bms['0508'];src.push('מתח: BMS, DID 0508 (מתח ה-12V כפי שה-BMS רואה אותו)')}
+ set('lv',num(v));const soc=lbmFind(l,/^soc/),soh=lbmFind(l,/^soh/),tmp=lbmFind(l,/module 0 temperature|battery temperature|pack temperature/),mos=lbmFind(l,/mos state/);
+ set('lsoc',num(soc));set('lsoh',num(soh));set('ltmp',num(tmp));
+ $('lmos').value=mos==null?'':/on|close/i.test(mos)&&!/open/i.test(mos)?'on':'off';
+ if(soc!=null||soh!=null||mos!=null)src.push('SOC/SOH/MOS: LBM');
+ $('lsrc').textContent=src.length?'מקור הנתונים: '+src.join(' · '):'לא נמצאו נתוני 12V בקובץ. אפשר להזין ידנית.'}
+function evalLBM(){const out=[],add=o=>out.push(Object.assign({did:'',std:'–',gap:'–',act:'',src:''},o));
+ const v=num($('lv').value),soc=num($('lsoc').value),soh=num($('lsoh').value),t=num($('ltmp').value),mos=$('lmos').value;
+ const cold=t!=null&&t<=0,L1=cold?10:11.2,L2=cold?8.8:9.6,O1=14.8,O2=15.6;const SRC12='TIS › 12V Low Voltage Battery › DTC P1BC007/P1BC008 (זרם עד 20A), P1BC005/P1BC006';
+ if(v!=null){let st='ok',gap,act='';
+  if(v<L2){st='bad';gap=`${L((L2-v).toFixed(2)+' V')} מתחת לסף רמה 2 ${L('('+L2+' V'+')')}`}
+  else if(v<L1){st='warn';gap=`${L((L1-v).toFixed(2)+' V')} מתחת לסף רמה 1 ${L('('+L1+' V'+')')}`}
+  else if(v>O2){st='bad';gap=`${L((v-O2).toFixed(2)+' V')} מעל סף רמה 2`}
+  else if(v>O1){st='warn';gap=`${L((v-O1).toFixed(2)+' V')} מעל סף רמה 1`}
+  else gap=`${L((v-L1).toFixed(2)+' V')} מעל סף המתח הנמוך`;
+  if(v<L1)act='מתח נמוך: לטעון את מצבר ה-12V. לפי היצרן: מטען ליתיום, עד 13.8V ועד 30A.';if(v>O1)act='מתח גבוה: לבדוק את מערכת הטעינה של ה-12V (DCDC) לפי דף ה-DTC.';
+  add({name:'מתח מצבר ה-12V',val:L(v.toFixed(2)+' V'),std:`<div class="std2"><div>תקין: ${L(L1+'–'+O1+' V')}</div><div>רמה 1 ${L('P1BC007')}: מתחת ל-${L(L1+' V')}</div><div>רמה 2 ${L('P1BC008')}: מתחת ל-${L(L2+' V')}${cold?' (בטמפ\' 0°C ומטה)':''}</div></div>`,gap,st,act,src:SRC12+'; טעינה: DTC P1BC013/P1BC014'})}
+ else add({name:'מתח מצבר ה-12V',val:'–',st:'na',act:'לקרוא Data Stream של LBM, או להזין ידנית'});
+ add({name:'MOS State – המפסק הפנימי של המצבר',val:mos==='on'?'ON':mos==='off'?'OFF / Open':'–',std:'ON (סגור)',gap:'–',st:!mos?'na':mos==='on'?'ok':'bad',
+  act:mos==='off'?'MOS פתוח: המצבר מנותק מהרכב מבפנים. לסגור MOS: לחיצה של 2 שניות על כפתור מכסה הטעינה (קוד היסטורי), או BD2 › LBM › Close MOS (קוד פעיל).':'',src:'TIS › 12V Battery › DTC P1BC013/P1BC014, שלב 3'});
+ add({name:'SOH של מצבר ה-12V',val:soh==null?'–':L(soh+'%'),std:'מעל 70%',gap:soh==null?'–':soh>70?`${L((soh-70).toFixed(1)+'%')} מעל הסף`:`${L((70-soh).toFixed(1)+'%')} מתחת לסף`,st:soh==null?'na':soh>70?'ok':'warn',
+  act:soh!=null&&soh<=70?'לפי P1BC013: אם הקוד קיים באופן קבוע (40 הדלקות רצופות), היצרן ממליץ להחליף את מצבר ה-12V.':'',src:'TIS › 12V Battery › DTC P1BC013'});
+ add({name:'SOC של מצבר ה-12V',val:soc==null?'–':L(soc+'%'),std:'אין סף מספרי ברור ב-TIS',gap:'אין תקן, אין פער',st:soc==null?'na':'info',act:soc!=null&&soc<20?'SOC נמוך (המלצת עבודה, לא סף יצרן): לטעון את המצבר לפני ניסיון טעינה של הסוללה הראשית.':'',src:'TIS › DTC P1BC014: "SOC נמוך מ-10% מהערך ההתחלתי המינימלי של המערכת"'});
+ return {out,v,soc,soh,mos,L1}}
+
+function evalVCU(){const R=D.vrows||[],out=[],add=o=>out.push(Object.assign({did:'',std:'–',gap:'–',act:'',src:''},o));
+ if(!R.length){add({name:'נתוני VCU',val:'–',st:'na',act:'לטעון קובץ Data Stream של VCU של אותו רכב'});return {out,nok:[]}}
+ const groups=[];let g=null;
+ for(const r of R){if(/^Multi-valued$/i.test(r.val)){g={did:r.did,name:r.name,items:[]};groups.push(g)}else if(g&&r.did===g.did)g.items.push(r);else g=null}
+ const one=re=>R.find(r=>re.test(r.name)),nok=[];
+ for(const x of groups.filter(x=>/^ACH_stChrgLog/i.test(x.name))){const bad=x.items.filter(i=>/^NOK$/i.test(i.val)&&!/^CC2/i.test(i.name));nok.push(...bad.map(b=>b.name));
+  add({name:`יומן טעינת AC (${x.name})`,did:x.did,val:bad.length?bad.map(b=>L(b.name+' = NOK')).join('<br>'):'כל התנאים OK',std:'כל התנאים OK',gap:bad.length?`${bad.length} תנאים חסמו`:'–',st:bad.length?'flag':'logok',
+   act:bad.length?'תנאי שחסם טעינת AC. לקרוא DTC של ה-VCU וה-BMS ולפעול לפי דף הקוד. חלק מהשמות לא מוגדרים ב-TIS (למשל Fid Inhibit).':(x.items.some(i=>/^NOK$/i.test(i.val)&&/^CC2/i.test(i.name))?'CC2 Connection = NOK לא נספר כחסימה: הופיע בכל היומנים בשני רכבים שנבדקו, וכנראה שייך לזיהוי מחבר DC. לא מוגדר ב-TIS, לאמת מול היצרן.':''),src:'VCU › Data Stream. אין דף TIS שמגדיר את היומן.'})}
+ {const dc=groups.filter(x=>/^DCH_/i.test(x.name));let clean=0;for(const x of dc){const bad=x.items.filter(i=>(num(i.val)||0)>0&&!/Manual operation/i.test(i.name));if(!bad.length){clean++;continue}
+  add({name:`יומן עצירות טעינת DC (${x.name})`,did:x.did,val:bad.map(b=>L(b.name.replace(/^DCH_Stop For /i,'')+' = '+b.val)).join('<br>'),std:'0 בכל הסיבות',gap:`${bad.length} סיבות`,st:'flag',act:'טעינת ה-DC נעצרה מהסיבות האלה.',src:'VCU › Data Stream'})}
+  if(dc.length)add({name:'יומני עצירות טעינת DC – שאר היומנים',val:`${clean} מתוך ${dc.length} בלי עצירות חריגות (ניתוק ידני לא נספר)`,std:'0 בכל הסיבות',st:'logok',src:'VCU › Data Stream'})}
+ const lv=one(/^LVBattU/i);if(lv)add({name:'מתח מצבר ה-12V לפי ה-VCU',did:lv.did,val:L(lv.val+' '+(lv.unit||'V')),std:'נבדק בסעיף מצבר 12V',gap:'–',st:'info',src:'VCU › Data Stream'});
+ const uw=one(/^UWakup_Threshold/i),uwe=one(/^UWakup_Ena/i),sw=one(/^SOCWakeup_Threshold/i),swe=one(/^SOCWakeup_Ena/i);
+ if(uw||sw)add({name:'התעוררות בחניה לטעינת ה-12V',did:(uw||sw).did,val:[uw?L('U '+uw.val+' '+(uw.unit||'V'))+(uwe?' · '+esc(uwe.val):''):'',sw?L('SOC '+String(sw.val).replace(/\.0+$/,'')+(sw.unit||'%'))+(swe?' · '+esc(swe.val):''):''].filter(Boolean).join('<br>'),std:'אין תקן',gap:'אין תקן, אין פער',st:'info',
+  act:'כשמתח או SOC של מצבר ה-12V יורדים מתחת לסף, הרכב מתעורר וטוען אותו מהסוללה הראשית. זה מסביר ירידה קטנה ב-SOC בחניה.',src:'VCU › Data Stream; TIS › Diagnostic Tool - ECU Diagnostics, שורה 24'});
+ const fo=one(/^FOTAHvPwrMgnt/i);if(fo)add({name:'ניהול מתח גבוה בעדכון תוכנה (FOTA)',did:fo.did,val:esc(fo.val),std:'אין תקן',gap:'אין תקן, אין פער',st:'info',act:/disable/i.test(fo.val)?'':'פעיל: ייתכן שהרכב בתהליך עדכון תוכנה.',src:'VCU › Data Stream'});
+ const c1=one(/^BMSCntctrSts/i),c2=one(/^OUTP_VCUHVCntctrReq/i);if(c1||c2)add({name:'מגעני המתח הגבוה (Contactors)',did:(c1||c2).did,val:[c1?'BMS: '+esc(c1.val):'',c2?'בקשת VCU: '+esc(c2.val):''].filter(Boolean).join('<br>'),std:'אין תקן',gap:'אין תקן, אין פער',st:'info',act:'Open = המגענים פתוחים ואין מתח גבוה ברכב.',src:'VCU › Data Stream'});
+ return {out,nok}}
+
+function renderCust(){if(!$('crows'))return;const E=window._E,B12=window._B12,SD=window._SD;if(!E||!B12)return;
+ const rank={bad:5,warn:4,flag:4,recheck:3,ok:1,logok:1};const lab={5:['דורש טיפול','var(--bad)'],4:['דורש טיפול','var(--warn)'],3:['לבדיקה חוזרת','#6b7a8f'],1:['תקין','var(--ok)']};
+ const worst=rows=>{let m=0;for(const r of rows)m=Math.max(m,rank[r.st]||0);return m};
+ const pick=re=>E.out.filter(r=>re.test(r.name));const items=[
+  ['בריאות הסוללה (קיבולת שנותרה)',pick(/^SOH/),E.soh!=null?E.soh.toFixed(1)+'%':''],
+  ['מתח ואחידות תאי הסוללה',pick(/מתח התא|מתח תא|פער מתח|P1664/),''],['טמפרטורת הסוללה',pick(/טמפרטורת|פער טמפרטורות/),''],
+  ['בידוד חשמלי של הסוללה',pick(/^בידוד הסוללה/),''],['מערכת ניהול הסוללה',pick(/רמת תקלה/),''],['מצבר 12V',B12.out,'']];
+ if(SD&&SD.ready)items.push(['בדיקת פריקה בחניה (24 שעות ומעלה)',SD.out,'']);
+ $('crows').innerHTML=items.map(([n,rows,extra])=>{const w=worst(rows);if(!w)return '';const [t,c]=lab[w];return `<div class="crow"><span>${esc(n)}${extra?' · '+L(extra):''}</span><span class="chip" style="background:${c}">${t}</span></div>`}).join('');
+ const i=D.info;$('cveh').textContent=[(i.MODEL||'')+' '+(i.VERSION||''),i.VIN?'VIN '+i.VIN:'',i['REPORT TIME']?'נתוני בדיקה מ-'+i['REPORT TIME']:''].filter(s=>s.trim()).join(' · ');
+ $('cnotep').textContent=$('cnote').value.trim();$('ctech').textContent=$('tech').value.trim()||'–';$('cdate').textContent=new Date().toLocaleDateString('he-IL');buildRec(E,B12,SD)}
+function buildRec(E,B12,SD){const sel=$('crec');if(!sel)return;const all=E.out.concat(B12.out);const has=st=>all.some(r=>r.st===st);
+ const sdOk=SD&&SD.ready&&SD.okT&&SD.p!=='yes'&&!SD.out.some(r=>r.st==='warn'||r.st==='bad');const hrs=SD&&SD.hrs?Math.round(SD.hrs):null;
+ const R=[
+  [!has('warn')&&!has('bad')&&!has('recheck')&&!has('flag'),'כל הבדיקות תקינות','כל הבדיקות שבוצעו לסוללה תקינות לפי קריטריוני היצרן. לא נמצא ממצא שדורש טיפול בסוללה.'],
+  [sdOk,'פריקה בחניה תקינה',`בבדיקת חניה${hrs?' של '+hrs+' שעות':''} ללא טעינה לא נמצאה פריקה חריגה לפי קריטריון היצרן. ירידה קטנה בטעינה בחניה נובעת מכך שהרכב מתעורר מדי פעם כדי לטעון את מצבר ה-12V, וזו פעולה רגילה של המערכת.`],
+  [B12.v!=null&&B12.v<B12.L1||B12.mos==='off','מצבר 12V חלש','מצבר ה-12V נמצא חלש. בוצעה טעינה של המצבר לפי הוראות היצרן.'],
+  [B12.soh!=null&&B12.soh<=70,'החלפת מצבר 12V','מצבר ה-12V נמצא במצב בריאות נמוך. לפי הנחיות היצרן מומלץ להחליף אותו.'],
+  [E.soc!=null&&E.soc<=1,'סוללה פרוקה','הסוללה נמצאה פרוקה לחלוטין. לפי ספר הנהג של NIO, כשהטווח מגיע ל-0 יש לטעון את הרכב תוך 24 שעות.'],
+  [false,'תקלה במערכת ניהול הסוללה','נמצאה תקלה במערכת ניהול הסוללה. הרכב מטופל לפי הנחיות היצרן.'],
+  [has('recheck'),'מדידה חוזרת','חלק מהמדידות בוצעו מיד אחרי טעינה. מומלץ לבצע מדידה חוזרת אחרי שהרכב עומד 3 שעות ללא טעינה וללא נסיעה.'],
+  [has('warn')||has('bad'),'הועבר למחלקה הטכנית','הממצאים הועברו לבדיקת המחלקה הטכנית, והלקוח יעודכן בהמשך.']];
+ const fit=R.filter(r=>r[0]),rest=R.filter(r=>!r[0]);window._REC=R;
+ sel.innerHTML='<option value="">בחר המלצה…</option>'+(fit.length?'<optgroup label="מתאים לממצאים">'+fit.map(r=>`<option value="${R.indexOf(r)}">${esc(r[1])}</option>`).join('')+'</optgroup>':'')+'<optgroup label="כל הנוסחים">'+rest.map(r=>`<option value="${R.indexOf(r)}">${esc(r[1])}</option>`).join('')+'</optgroup>'}
+
+function rowsHTML(rows){return rows.map(r=>`<tr class="r-${r.st}"><td>${nm(r.name)}${r.did?`<div class="did">(DID ${esc(r.did)})</div>`:''}</td><td>${r.val}</td><td>${r.std}</td><td class="gp">${r.gap}</td><td class="stc"><span class="dot" style="background:${C[r.st][0]}"></span>${C[r.st][1]}</td><td>${r.act?'<b>'+esc(r.act)+'</b><br>':''}<span class="src">${esc(r.src)}</span></td></tr>`).join('')}
+
+function decide(E,B12){const it=[],P=E.P;const tag=t=>` <span class="tag">[${t}]</span>`;
+ if(P&&E.mn!=null&&E.mn<P.slo)it.push(`<b>לא לטעון.</b> התא הנמוך ${L('('+E.mn.toFixed(3)+' V'+')')} מתחת למתח הבטיחות ${L('('+P.slo+' V'+')')}. לפי היצרן הסוללה נפסלת ${L('(Scrap)')}. לדווח למחלקה הטכנית.`+tag('TIS'));
+ else if(P&&E.mn!=null)it.push(`<b>סוללת המתח הגבוה:</b> התא הנמוך ${L(E.mn.toFixed(3)+' V')}, מעל מתח הבטיחות ${L('('+P.slo+' V'+')')}. אין פריקת יתר ${L('(Over-discharge)')}, והסוללה לא בקטגוריית פסילה של היצרן. ב-TIS אין נוהל להוריד את הסוללה כדי לטעון אותה.`+tag('TIS'));
+ if(B12.mos==='off')it.push('<b>מצבר 12V:</b> MOS פתוח. לסגור MOS לפני כל ניסיון טעינה (כפתור מכסה הטעינה 2 שניות, או BD2 › LBM › Close MOS).'+tag('TIS'));
+ if(B12.v!=null&&B12.v<B12.L1)it.push(`<b>מצבר 12V:</b> ${L(B12.v.toFixed(2)+' V')}, מתחת לסף P1BC007 ${L('('+B12.L1+' V'+')')}. לטעון את המצבר במטען ליתיום (עד 13.8V, עד 30A) לפני טעינת הסוללה הראשית.`+tag('TIS'));
+ else if(B12.v!=null&&B12.mos!=='off')it.push(`<b>מצבר 12V:</b> ${L(B12.v.toFixed(2)+' V')}, בטווח התקין.`+tag('TIS')+(B12.v>=13.5?'<br>המתח מעל 13.5V: כנראה נמדד בזמן טעינה מה-DCDC, ולא מראה את מצב המצבר כשהרכב הגיע. ברכב שלא מניע, לשלוף Data Stream של LBM לפני חיבור מצבר עזר.'+tag('המלצת עבודה'):''));
+ else if(B12.v==null)it.push('<b>מצבר 12V:</b> אין נתון. לקרוא Data Stream של LBM לפני ניסיון טעינה.');
+ if(B12.soh!=null&&B12.soh<=70)it.push('<b>מצבר 12V:</b> SOH של 70% ומטה. אם P1BC013 קבוע, היצרן ממליץ להחליף את המצבר.'+tag('TIS'));
+ {const BV=window._BV;if(BV&&BV.nok.length)it.push('<b>VCU:</b> ביומן טעינת ה-AC יש תנאי שחסם טעינה: '+[...new Set(BV.nok)].map(n=>L(n)).join(', ')+'.'+tag('VCU Data Stream'))}
+ if(E.fl)it.push(`<b>BMS:</b> ערך מצב תקלה ${L('(Fault Level '+E.fl+')')}. המשמעות לא מוגדרת ב-TIS: לבדוק בדוח ה-DTC אם יש קוד ב-BMS. אם אין, אין ממצא.`+tag('המלצת עבודה'));
+ if(E.soc!=null&&E.soc<=1)it.push('<b>SOC 0:</b> לחבר לטעינה. בשני מקרים במוסך (EL6 ו-ET5, דצמבר 2026) הרכב נטען ב-DC ולא נטען ב-AC. להשאיר על DC עד שה-BMS יוצא ממצב תקלה (Fault Level 0), ורק אז לעבור ל-AC.'+tag('ניסיון מוסך והמלצת עבודה, לא הוראת יצרן'));
+ if(!E.rest)it.push('<b>המדידה לא במנוחה:</b> חריגות במתח ובטמפרטורה מסומנות "למדוד שוב במנוחה". למדוד שוב אחרי 3 שעות בלי טעינה ובלי נסיעה.'+tag('תנאי המדידה של היצרן'));
+ $('decide').innerHTML='<h3>מה עושים עכשיו</h3><ol>'+it.map(x=>'<li>'+x+'</li>').join('')+'</ol>';return it}
+
+function bg(){const b=D.bms;const X=[['מתח הסוללה (Pack Voltage)','010B',' V',''],['SOC – מצב טעינה','010F','%',''],['SOC מינימלי של תא','0110','%',''],['SOC מקסימלי של תא','0111','%',''],['Capacity Fade – קיבולת שנותרה','0127','','1 = 100% מהקיבולת המקורית'],['Ah שנטענו בסה"כ','0129',' Ah',''],['Ah שנפרקו בסה"כ','012A',' Ah',''],['Ah בטעינה מהירה (DC)','012B',' Ah',''],['ספירת איזון תאים','0121','',''],
+ ['מונה כיבויים לא תקינים (Abnormal Poweroff Counter)','013A','','כמה פעמים ה-BMS כבה בלי כיבוי מסודר. לא מוגדר ב-TIS ואין לו תקן. ההסבר לפי שם הפרמטר בלבד. שימושי להשוואה בין בדיקות של אותו רכב.'],
+ ['רמת בידוד (Isolation Level)','0135','','קוד מצב. בקובץ ה-VCU אותו DID מוצג כטקסט, למשל Not Fault.'],['קילומטראז\' לפי ה-BMS','0507',' km',''],['מתח 12V כפי שה-BMS רואה אותו (LV Batt Voltage)','0508',' V','נבדק מול ספי היצרן בסעיף מצבר 12V'],
+ ['קוד מוצר של הסוללה (Battery Pack Product Code)','0165','','קוד ומספר סידורי של יצרן הסוללה (הספק).'],['מזהה הסוללה של NIO (Pack Identifier NIO)','0167','','מספר החלק של NIO (התווים הראשונים, למשל P0318281) ומספר סידורי. לפיו הדוח מזהה את סוג הסוללה ואת התקנים.']];
+ return X.filter(r=>b[r[1]]!=null&&b[r[1]]!=='').map(r=>({name:r[0],did:r[1],val:String(b[r[1]]).trim()+r[2],ex:r[3]}))}
+
+function drawCells(mn,mx,avg){const P=PACKS[packSel],LO=P?P.lo:2.8,SL=P?P.slo:2.5;const s=document.getElementById('cv'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
+ if(mn==null||mx==null){s.innerHTML='';document.getElementById('cvt').textContent='אין נתוני מתח תאים בקובץ';return}
+ const lo=Math.min(2.0,SL),hi=4.4,x=v=>18+(W-36)*(1-(Math.min(hi,Math.max(lo,v))-lo)/(hi-lo));const y=H/2;
+ const ticks=W<520?[2,3,4]:[2,2.5,3,3.5,4,4.4];
+ s.innerHTML=`<line x1="18" x2="${W-18}" y1="${y}" y2="${y}" stroke="currentColor" stroke-opacity=".25" stroke-width="10" stroke-linecap="round"/>
+ <rect x="${x(LO)}" y="${y-5}" width="${x(SL)-x(LO)}" height="10" fill="var(--warn)" opacity=".45"/>
+ <rect x="${x(SL)}" y="${y-5}" width="${W-18-x(SL)}" height="10" fill="var(--bad)" opacity=".45"/>
+ <line x1="${x(LO)}" x2="${x(LO)}" y1="${y-26}" y2="${y+26}" stroke="var(--warn)" stroke-width="2"/>
+ <text x="${x(LO)}" y="${y-32}" text-anchor="middle" font-size="12" fill="var(--warn)">תקן ${LO}V</text>
+ <line x1="${x(SL)}" x2="${x(SL)}" y1="${y-26}" y2="${y+26}" stroke="var(--bad)" stroke-width="2"/>
+ <text x="${x(SL)}" y="${y+60}" text-anchor="middle" font-size="12" fill="var(--bad)">בטיחות ${SL}V</text>
+ <rect x="${x(mx)}" y="${y-9}" width="${Math.max(4,x(mn)-x(mx))}" height="18" rx="4" fill="var(--ok)"/>
+ ${avg!=null?`<line x1="${x(avg)}" x2="${x(avg)}" y1="${y-14}" y2="${y+14}" stroke="var(--ink)" stroke-width="2"/>`:''}
+ ${ticks.map(t=>`<text x="${x(t)}" y="${y+44}" text-anchor="middle" font-size="12" fill="currentColor" opacity=".6">${t}</text>`).join('')}`;
+ const mvv=v=>Math.round(v*1000)+' mV';
+ document.getElementById('cvt').innerHTML=`<b>התא הנמוך: ${L(mn.toFixed(3)+' V')}</b>. הוא ${L(mvv(mn-LO))} ${mn>=LO?'מעל ':'מתחת ל'}תקן היצרן ${L('('+LO+' V'+')')}, ו-${L(mvv(mn-SL))} ${mn>=SL?'מעל ':'מתחת ל'}מתח הבטיחות ${L('('+SL+' V'+')')}.<br>התא הגבוה: ${L(mx.toFixed(3)+' V')}${avg!=null?' · ממוצע: '+L(avg.toFixed(3)+' V'):''}.<br>הפס הירוק הוא הטווח שבין התא הנמוך לגבוה. כתום: מתחת לתקן (לטעון ולדווח למחלקה הטכנית). אדום: מתחת למתח הבטיחות (פריקת יתר, הסוללה נפסלת).`}
+const ro=new ResizeObserver(()=>render(false));ro.observe(document.getElementById('cv'));
+
+function initPack(){const sel=document.getElementById('pack');packSel=detectPack();sel.innerHTML='<option value="">לא זוהה – בחר</option>'+Object.entries(PACKS).map(([k,p])=>`<option value="${k}">${esc(p.n)}${p.pn.length?' – '+p.pn.join(', '):''}</option>`).join('');sel.value=packSel}
+function render(full=true){const E=evaluate();const avg=num(D.bms['0100'])!=null?num(D.bms['0100'])/1000:null;drawCells(E.mn,E.mx,avg);if(!full)return;
+ const i=D.info;document.getElementById('veh').innerHTML=[['VIN',i.VIN],['דגם',(i.MODEL||'')+' '+(i.VERSION||'')],['זמן הדוח (BD2)',i['REPORT TIME']],['גרסת BD2',i['BD2 VM SERIAL VERSION']]].map(r=>`<div>${esc(r[0])}<b>${esc(r[1]||'–')}</b></div>`).join('');
+ const sv=E.soh;document.getElementById('soh').textContent=sv==null?'–':sv.toFixed(1)+'%';
+ const st=sv==null?'na':sv>=70?'ok':'warn';const sb=document.getElementById('sohv');sb.innerHTML=`<span class="verdict" style="background:${C[st][0]}">${C[st][1]}</span>`;
+ document.querySelector('#tbl tbody').innerHTML=rowsHTML(E.out);
+ const B12=evalLBM();document.querySelector('#tbl4 tbody').innerHTML=rowsHTML(B12.out);const BV=evalVCU();document.querySelector('#tbl5 tbody').innerHTML=rowsHTML(BV.out);window._BV=BV;
+ const all=E.out.concat(B12.out);const nw=all.filter(r=>r.st==='warn').length,nb=all.filter(r=>r.st==='bad').length,ok=all.filter(r=>r.st==='ok').length,nr=all.filter(r=>r.st==='recheck').length;
+ document.getElementById('sum').innerHTML=`<b>${ok}</b> עומדים בתקן · <b style="color:var(--warn)">${nw}</b> חורגים מתקן יצרן · <b style="color:var(--bad)">${nb}</b> חריגות חמורות`+(nr?` · <b style="color:#6b7a8f">${nr}</b> למדוד שוב במנוחה`:'')+(E.P?` · סוללה: <b>${esc(E.P.n)}</b>`:'');
+ const DEC=decide(E,B12);
+ const B=bg();document.querySelector('#tbl2 tbody').innerHTML=B.map(r=>`<tr><td>${nm(r.name)}<div class="did">(DID ${esc(r.did)})</div></td><td>${L(r.val)}</td><td class="src">${esc(r.ex)}</td></tr>`).join('');
+ window._E=E;window._B=B;window._B12=B12;window._DEC=DEC;renderCust()}
+
+/* ---------- self-discharge (TIS › Power Battery Pack › DTC P1721 per pack) ---------- */
+const SD={'100B':{d:5,src:'TIS › Power Battery Pack › DTC P172100 (CALB 100kWh): חניה מעל 24 שעות בלי טעינה/פריקה, ירידה של תא מעל 5 mV'},
+ '100':{hot:5,cold:3,src:'TIS › Power Battery Pack › DTC P1721 (100kWh): מעל 5 mV כשהתא החם מעל 30°C, מעל 3 mV מתחת ל-30°C'},
+ '75A':{d:10,src:'TIS › Power Battery Pack › DTC P1721 (75kWh): ירידה של תא מעל 10 mV'}};
+const sv=id=>num($(id).value);
+function evalSD(){const out=[],add=o=>out.push(Object.assign({std:'–',gap:'–',act:'',src:''},o));
+ const t0=Date.parse($('s0t').value),t1=Date.parse($('s1t').value),hrs=isFinite(t0)&&isFinite(t1)?(t1-t0)/36e5:null,nc=$('snc').checked;
+ const P=PACKS[packSel],S=SD[packSel],tmp=Math.max(sv('s0tmp')??-99,sv('s1tmp')??-99);
+ const th=!S?null:S.d??(tmp>30?S.hot:S.cold);const src=S?S.src:'TIS › DTC P1721';
+ if(hrs==null)return {out,hrs,ready:false};
+ const okT=hrs>=24&&nc;
+ add({name:'משך החניה בין הקריאות',val:hrs.toFixed(1)+' שעות',std:'24 שעות לפחות, בלי טעינה ובלי נסיעה',gap:hrs>=24?`${(hrs-24).toFixed(1)} שעות מעל המינימום`:`חסרות ${(24-hrs).toFixed(1)} שעות`,st:okT?'ok':'warn',
+  act:hrs<24?'קצר מתנאי היצרן: אי אפשר להסיק פריקה עצמית. להאריך את החניה.':(!nc?'לאשר שלא הייתה טעינה או נסיעה, אחרת הבדיקה לא תקפה.':''),src});
+ const cell=(name,a,b)=>{const x=sv(a),y=sv(b);if(x==null||y==null)return add({name,val:'–',st:'na'});const d=Math.round((x-y)*1000);
+  if(th==null)return add({name,val:d+' mV',std:'אין סף מאומת לסוג סוללה זה',st:'info',act:'לבדוק P1721 ב-BMS',src});
+  add({name,val:(d<=0?'לא ירד':d+' mV'),std:`עד ${th} mV (סף P1721)`,gap:d<=th?`${th-Math.max(d,0)} mV מתחת לסף`:`${d-th} mV מעל הסף`,st:d<=th?'ok':'warn',act:d>th?'מעל סף P1721: לבדוק DTC של ה-BMS ולפעול לפי דף P1721. לוודא שהטמפרטורה בשתי הקריאות דומה.':'',src})};
+ cell('ירידת מתח התא הנמוך (DID 0101)','s0mn','s1mn');cell('ירידת מתח התא הגבוה (DID 0102)','s0mx','s1mx');
+ const a=sv('s0soc'),b=sv('s1soc');if(a!=null&&b!=null){const d=+(a-b).toFixed(1),r=hrs>0?+(d/hrs*24).toFixed(2):null;
+  add({name:'ירידת SOC (DID 010F)',val:`ירד ${d}%`+(r!=null?` (${r}% ל-24 שעות)`:''),std:'אין תקן יצרן',st:'info',act:'ה-VCU מעיר את הרכב בחניה כדי לטעון את מצבר ה-12V מהסוללה הראשית, ולכן ירידה קטנה צפויה. ה-SOC מוצג ברזולוציה של 1%.',src:'TIS › General Information › Diagnostic Tool - ECU Diagnostics, שורה 24'})}
+ const h0=sv('s0ah'),h1=sv('s1ah');if(h0!=null&&h1!=null){const d=+(h1-h0).toFixed(2);add({name:'Ah שנפרקו בחניה (DID 012A)',val:`${d} Ah`,std:'אין תקן יצרן',st:'info',act:'מונה מצטבר של ה-BMS: ההפרש בין שתי הקריאות הוא כמות האנרגיה שיצאה מהסוללה בחניה. מדויק יותר מאחוזי SOC.',src:'נתון BMS'})}
+ const v0=sv('s0v12'),v1=sv('s1v12');if(v0!=null||v1!=null)add({name:'מתח מצבר 12V (DID 0508)',val:`התחלה ${v0??'–'}V, סוף ${v1??'–'}V`,std:'אין תקן בבדיקה זו',st:'info',act:'כשמצבר ה-12V יורד מתחת לסף של ה-VCU, הרכב מתעורר וטוען אותו מהסוללה הראשית',src:'נתון BMS · ספי ההתעוררות: ECU Diagnostics, שורה 24'});
+ const p=$('sp').value;
+ add({name:'DTC P1721 – פריקה עצמית של תא (BMS)',val:p==='yes'?'קיים':p==='no'?'לא קיים':'לא נבדק',std:'לא קיים',st:p==='yes'?'bad':p==='no'?'ok':'na',
+  act:p==='yes'?'לפי דף ה-DTC: לבדוק אם קיימים גם קודי מתח תא נמוך או פריקת יתר. אם כן: תקלת פריקה עצמית של תא, לבדיקה אצל היצרן ולהחלפת סוללה (Power Battery Pack Assembly Replacement). לדווח למחלקה הטכנית.':p==='no'?'ה-BMS לא זיהה פריקה עצמית חריגה':'לקרוא DTC של ה-BMS בסוף החניה',src});
+ return {out,hrs,ready:true,okT,p,th}}
+function renderSD(){const R=evalSD(),s=$('sdsum');window._SD=R;setTimeout(renderCust,0);
+ $('tbl3').querySelector('tbody').innerHTML=R.out.map(r=>`<tr class="r-${r.st}"><td>${esc(r.name)}</td><td${/[\u0590-\u05FF]/.test(r.val)?'':' class="n"'}>${esc(r.val)}</td><td>${esc(r.std)}</td><td>${esc(r.gap)}</td><td><span class="dot" style="background:${C[r.st][0]}"></span>${C[r.st][1]}</td><td>${r.act?'<b>'+esc(r.act)+'</b><br>':''}<span class="src">${esc(r.src)}</span></td></tr>`).join('');
+ if(!R.ready){s.textContent='טוענים קובץ Data Stream של BMS לכל קריאה. התאריך והשעה נשלפים מהקובץ (REPORT TIME של BD2), וכך גם הערכים. אפשר גם להזין ידנית.';return}
+ const cw=R.out.some(r=>r.name.startsWith('ירידת מתח')&&r.st==='warn');let m;
+ if(R.p==='yes')m='<b style="color:var(--bad)">ה-BMS קבע P1721: פריקה עצמית חריגה של תא לפי היצרן.</b>';
+ else if(!R.okT)m='<b style="color:var(--warn)">הבדיקה לא עומדת בתנאי היצרן</b> (24 שעות לפחות בלי טעינה ובלי נסיעה). אין להסיק ממנה מסקנה.';
+ else if(cw)m='<b style="color:var(--warn)">ירידת מתח תא מעל סף P1721.</b> לבדוק DTC של ה-BMS ולפעול לפי דף P1721.';
+ else if(R.p==='no')m='<b style="color:var(--ok)">לא זוהתה פריקה עצמית חריגה לפי קריטריון היצרן (P1721).</b>';
+ else m='המדידות בתוך הסף. להשלמה: לקרוא DTC של ה-BMS ולבדוק שאין P1721.';
+ s.innerHTML=m}
+function fillSD(k,d){const b=d.bms,set=(id,v)=>{if(v!=null&&v!=='')$(id).value=String(v).trim()};
+ const rt=(d.info['REPORT TIME']||'').match(/(\d{4})\D(\d{1,2})\D(\d{1,2})\D+(\d{1,2}):(\d{2})/);
+ if(rt)$('s'+k+'t').value=`${rt[1]}-${rt[2].padStart(2,'0')}-${rt[3].padStart(2,'0')}T${rt[4].padStart(2,'0')}:${rt[5]}`;
+ set('s'+k+'soc',b['010F']);set('s'+k+'mn',b['0101']);set('s'+k+'mx',b['0102']);set('s'+k+'tmp',b['0107']);set('s'+k+'v12',b['0508']);set('s'+k+'ah',b['012A'])}
+for(const k of [0,1])$('sf'+k).addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;const n=$('sn'+k);n.textContent='קורא '+f.name+'…';
+ try{const d=await load(f);fillSD(k,d);n.textContent='נטען: '+f.name+(d.info.VIN?' · VIN '+d.info.VIN:'');if(k===0&&!packSel){D=d;initPack();render()}renderSD()}catch(err){n.innerHTML='<span class="err">'+esc(err.message||'שגיאה בקריאת הקובץ')+'</span>'}});
+for(const id of ['s0t','s0soc','s0mn','s0mx','s0tmp','s0v12','s1t','s1soc','s1mn','s1mx','s1tmp','s1v12','s0ah','s1ah','snc','sp'])$(id).addEventListener('input',renderSD);
+$('sp').addEventListener('change',renderSD);$('snc').addEventListener('change',renderSD);
+
+function text(){const i=D.info,E=window._E,B=window._B,B12=window._B12,v=id=>document.getElementById(id).value.trim();
+ const T=h=>{const d=document.createElement('div');d.innerHTML=String(h??'').replace(/<br>|<\/div><div>/g,' | ').replace(/<div class="did">/g,' · <div>');return d.textContent.replace(/\s+/g,' ').trim()};
+ const R=r=>`- ${r.name}${r.did?' (DID '+r.did+')':''}: ${T(r.val)} | תקן יצרן → ${T(r.std)} | פער: ${T(r.gap)} | ${C[r.st][1]}${r.act?' | '+r.act:''}`;
+ const used=USE.filter((u,k)=>document.getElementById('u'+k).checked);const SDR=window._SD;
+ return ['דוח בריאות סוללת מתח גבוה – NIO',`VIN: ${i.VIN||'–'} | דגם: ${(i.MODEL||'')+' '+(i.VERSION||'')} | זמן דוח BD2: ${i['REPORT TIME']||'–'}`,
+ `כרטיס עבודה: ${v('job')||'–'} | קילומטראז': ${v('km')||'–'} | טכנאי: ${v('tech')||'–'}`,`תלונה: ${v('cmp')||'–'}`,'',
+ `סוג סוללה: ${E.P?E.P.n:'לא זוהה'} | מדידה במנוחה של 3 שעות: ${E.rest?'כן':'לא'}`,'','מה עושים עכשיו:',...(window._DEC||[]).map((x,k)=>`${k+1}. ${T(x)}`),'',
+ 'בדיקות סוללת מתח גבוה:',...E.out.map(R),'','מצבר 12V (LBM):',...B12.out.map(R),'','VCU – יומני טעינה והתעוררות:',...(window._BV?window._BV.out.map(R):[]),'','נתוני רקע:',...B.map(r=>`- ${r.name} (DID ${r.did}): ${r.val}`),'',
+ `גורמי שימוש פעילים: ${used.length?used.join('; '):'לא סומן'}`,'',...(SDR&&SDR.ready?['בדיקת פריקה עצמית (קריטריון יצרן: DTC P1721):',...SDR.out.map(r=>`- ${r.name}: ${r.val} | תקן: ${r.std} | ${C[r.st][1]}${r.act?' | '+r.act:''}`),'- מסקנה: '+$('sdsum').textContent,'']:[]),
+ `מסקנה: ${v('concl')||'–'}`,'','הערה: קריאת נתוני BMS בזמן הבדיקה. שיטת המדידה הקובעת לאחריות היא של NIO.'].join('\n')}
+
+document.getElementById('copy').addEventListener('click',async()=>{const t=text(),m=document.getElementById('copied');try{await navigator.clipboard.writeText(t);m.textContent='הועתק. אפשר להדביק בכרטיס העבודה או במייל.'}catch(e){m.textContent='ההעתקה נחסמה בדפדפן. סמן את הטקסט ידנית.'}});
+document.getElementById('prn').addEventListener('click',()=>{const m=document.getElementById('copied');try{window.print();m.textContent=''}catch(e){m.textContent='ההדפסה חסומה בתצוגה הזו. פתח את קובץ ה-HTML במחשב ולחץ Cmd+P.'}setTimeout(()=>{if(!m.textContent)m.textContent='אם לא נפתח חלון הדפסה: פתח את קובץ ה-HTML במחשב ולחץ Cmd+P (Ctrl+P ב-Windows).'},1500)});
+const inp=document.getElementById('file'),dz=document.getElementById('drop'),fn=document.getElementById('fname');
+async function take(files){files=[...(files||[])];if(!files.length)return;fn.textContent='קורא '+files.map(f=>f.name).join(', ')+'…';
+ try{const list=[];for(const f of files)list.push(await load(f));const nd=merge(list);
+  if(!Object.keys(nd.bms).length&&(!nd.info.VIN||nd.info.VIN===D.info.VIN)){nd.bms=D.bms;nd.info=Object.assign({},D.info,nd.info)}
+  D=nd;const mods=['bms','lbm','vcu'].filter(k=>Object.keys(D[k]).length).map(k=>k.toUpperCase());
+  fn.textContent='נטען: '+files.map(f=>f.name).join(', ')+' · מודולים: '+mods.join(', ');initPack();fillLBM();render()}
+ catch(e){fn.innerHTML='<span class="err">'+esc(e.message||'שגיאה בקריאת הקובץ')+'</span>'}}
+inp.addEventListener('change',()=>take(inp.files));
+dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('on')});dz.addEventListener('dragleave',()=>dz.classList.remove('on'));
+dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('on');take(e.dataTransfer.files)});
+for(const id of ['lv','lsoc','lsoh','ltmp'])$(id).addEventListener('input',()=>render());$('lmos').addEventListener('change',()=>render());$('rest').addEventListener('change',()=>render());
+document.getElementById('pack').addEventListener('change',e=>{packSel=e.target.value;render();renderSD()});
+for(const id of ['cnote','tech'])$(id).addEventListener('input',renderCust);
+$('crec').addEventListener('change',e=>{const r=(window._REC||[])[+e.target.value];if(!e.target.value||!r)return;const t=$('cnote');t.value=(t.value.trim()?t.value.trim()+'\n':'')+r[2];e.target.value='';renderCust()});
+$('prnc').addEventListener('click',()=>{document.body.classList.add('pc');renderCust();try{window.print()}catch(e){}setTimeout(()=>document.body.classList.remove('pc'),1500)});window.addEventListener('afterprint',()=>document.body.classList.remove('pc'));
+initPack();fillLBM();render();renderSD();
+}
+</script>
+</body></html>
