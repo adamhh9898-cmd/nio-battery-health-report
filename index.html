@@ -64,9 +64,11 @@ td.gp{min-width:150px}#tbl td:nth-child(2),#tbl4 td:nth-child(2),#tbl2 td:nth-ch
 tr.r-flag td:first-child{border-inline-start:4px solid var(--warn)}tr.r-recheck td:first-child{border-inline-start:4px solid #6b7a8f}
 tr.r-warn td:first-child{border-inline-start:4px solid var(--warn)}tr.r-bad td:first-child{border-inline-start:4px solid var(--bad)}tr.r-ok td:first-child{border-inline-start:4px solid var(--ok)}
 @media print{body.pc .band>*:not(#cust){display:none!important}body:not(.pc) #cust,body:not(.pc) .custh{display:none!important}.cust{border:0;padding:0}.noprint{display:none!important}body{font-size:12px}.band{padding:8mm}h2{margin:12px 0 6px}.soh .big{font-size:48px}textarea,input[type=text]{border:1px solid #999}tr{break-inside:avoid}}
+.theme{position:fixed;top:12px;inset-inline-end:12px;z-index:10;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}.theme svg{width:22px;height:22px}.theme:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
 @media(max-width:700px){.hero{grid-template-columns:1fr}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
-</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+</style><script>try{const t=localStorage.getItem('nio-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+<button class="theme noprint" id="theme" type="button" aria-label="מעבר בין מצב בהיר לכהה" title="מצב בהיר / כהה"></button>
 <div class="band">
 <h1>דוח בריאות סוללת מתח גבוה – NIO</h1>
 <p class="sub">טוענים קובץ Data Stream של BD2 (xlsx), והדוח מתמלא אוטומטית מנתוני ה-BMS. הקובץ נקרא במכשיר שלך בלבד ולא נשלח לשום מקום.</p>
@@ -457,6 +459,15 @@ for(const id of ['cnote','tech'])$(id).addEventListener('input',renderCust);
 $('crec').addEventListener('change',e=>{const r=(window._REC||[])[+e.target.value];if(!e.target.value||!r)return;const t=$('cnote');t.value=(t.value.trim()?t.value.trim()+'\n':'')+r[2];e.target.value='';renderCust()});
 $('prnc').addEventListener('click',()=>{document.body.classList.add('pc');renderCust();try{window.print()}catch(e){}setTimeout(()=>document.body.classList.remove('pc'),1500)});window.addEventListener('afterprint',()=>document.body.classList.remove('pc'));
 initPack();fillLBM();render();renderSD();
+}
+{
+const SUN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>';
+const MOON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>';
+const root=document.documentElement,btn=document.getElementById('theme'),mq=window.matchMedia('(prefers-color-scheme: dark)');
+const cur=()=>root.dataset.theme||(mq.matches?'dark':'light');
+const paint=()=>{const d=cur()==='dark';btn.innerHTML=d?SUN:MOON;btn.setAttribute('aria-label',d?'מעבר למצב בהיר':'מעבר למצב כהה');btn.title=btn.getAttribute('aria-label')};
+btn.addEventListener('click',()=>{const n=cur()==='dark'?'light':'dark';root.dataset.theme=n;try{localStorage.setItem('nio-theme',n)}catch(e){}paint()});
+mq.addEventListener?.('change',paint);paint();
 }
 </script>
 </body></html>
